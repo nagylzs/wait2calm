@@ -12,17 +12,28 @@ full avg10=0.00 avg60=0.00 avg300=0.00 total=12
 `
 
 func TestParseTotal(t *testing.T) {
-	got, err := ParseTotal(sample)
+	got, err := ParseTotal(sample, Some)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := 70297108 * time.Microsecond; got != want {
 		t.Errorf("got %v, want %v", got, want)
 	}
+	got, err = ParseTotal(sample, Full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := 12 * time.Microsecond; got != want {
+		t.Errorf("full: got %v, want %v", got, want)
+	}
 	for _, bad := range []string{"", "full avg10=0.00 total=1\n", "some avg10=0.00\n", "some total=abc\n"} {
-		if _, err := ParseTotal(bad); err == nil {
+		if _, err := ParseTotal(bad, Some); err == nil {
 			t.Errorf("no error for %q", bad)
 		}
+	}
+	// Old kernels have no "full" line for the cpu
+	if _, err := ParseTotal("some avg10=0.00 total=1\n", Full); err == nil {
+		t.Error("no error for a missing full line")
 	}
 }
 
@@ -31,14 +42,14 @@ func TestTotal(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "cpu"), []byte(sample), 0644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := Total(dir, "cpu")
+	got, err := Total(dir, "cpu", Some)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := 70297108 * time.Microsecond; got != want {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	if _, err := Total(dir, "io"); err == nil {
+	if _, err := Total(dir, "io", Some); err == nil {
 		t.Error("no error for a missing file")
 	}
 }

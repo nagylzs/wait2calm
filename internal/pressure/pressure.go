@@ -18,15 +18,23 @@ const Dir = "/proc/pressure"
 // Resources are the resources that have a pressure file
 var Resources = []string{"cpu", "io", "memory"}
 
-// ParseTotal returns the total stall time of the "some" line of a pressure file. The line looks like this:
+// The lines of a pressure file
+const (
+	// Some is the time in which at least one task was stalled
+	Some = "some"
+	// Full is the time in which every task that had something to do was stalled, so no work was done at all
+	Full = "full"
+)
+
+// ParseTotal returns the total stall time of a line (Some or Full) of a pressure file. The line looks like this:
 //
 //	some avg10=0.00 avg60=0.00 avg300=0.00 total=70297108
 //
 // The total is in microseconds, and it only grows.
-func ParseTotal(content string) (time.Duration, error) {
+func ParseTotal(content string, kind string) (time.Duration, error) {
 	for _, line := range strings.Split(content, "\n") {
 		fields := strings.Fields(line)
-		if len(fields) == 0 || fields[0] != "some" {
+		if len(fields) == 0 || fields[0] != kind {
 			continue
 		}
 		for _, field := range fields[1:] {
@@ -40,19 +48,20 @@ func ParseTotal(content string) (time.Duration, error) {
 		}
 		return 0, fmt.Errorf("no total= in the line %q", line)
 	}
-	return 0, fmt.Errorf("no \"some\" line")
+	return 0, fmt.Errorf("no %q line", kind)
 }
 
-// Total reads the total stall time of a resource ("cpu", "io" or "memory") from dir (use Dir). It fails when
+// Total reads the total stall time of a resource ("cpu", "io" or "memory"), of the line Some or Full, from dir
+// (use Dir). It fails when
 // the kernel has no pressure stall information: the file is missing (old kernel, not Linux), or reading it
 // gives "operation not supported" (PSI is compiled in but disabled, see the psi=1 kernel parameter).
-func Total(dir string, resource string) (time.Duration, error) {
+func Total(dir string, resource string, kind string) (time.Duration, error) {
 	path := filepath.Join(dir, resource)
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err
 	}
-	total, err := ParseTotal(string(content))
+	total, err := ParseTotal(string(content), kind)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %v", path, err)
 	}

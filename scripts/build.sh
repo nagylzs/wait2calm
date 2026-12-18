@@ -30,7 +30,7 @@ fi
 
 
 mkdir -p ${DIST}
-echo "$BUILT $HEAD" > ${DIST}/version.txt
+echo "$BUILT $COMMIT" > ${DIST}/version.txt
 
 for os in ${oss[@]}
 do
