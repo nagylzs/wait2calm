@@ -1,5 +1,10 @@
 # wait2calm
 
+[![Build](https://github.com/nagylzs/wait2calm/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nagylzs/wait2calm/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/nagylzs/wait2calm)](https://github.com/nagylzs/wait2calm/releases/latest)
+[![Go version](https://img.shields.io/github/go-mod/go-version/nagylzs/wait2calm)](go.mod)
+[![License](https://img.shields.io/github/license/nagylzs/wait2calm)](LICENSE)
+
 Waits until the host has calmed down, then exits, so that the next command starts on a quiet machine.
 
 ```bash
@@ -36,17 +41,30 @@ about the same time.
 
 ## Installation
 
-With Go 1.26 or newer:
+Download the package of your system from the
+[latest release](https://github.com/nagylzs/wait2calm/releases/latest), and unpack it. wait2calm is one static
+binary, it needs nothing else on the host:
+
+```bash
+tar -xzf wait2calm-v1.0.0-linux-amd64.tar.gz
+sudo cp wait2calm-v1.0.0-linux-amd64/wait2calm /usr/local/bin/
+wait2calm --version
+```
+
+`SHA256SUMS` in the release has the checksums of the packages.
+
+Or install it with Go 1.26 or newer:
 
 ```bash
 go install github.com/nagylzs/wait2calm/cmd/wait2calm@latest
 ```
 
-Or build it from the source. The result is one file for each system, `dist/<os>/<arch>/wait2calm`:
+Or build it from the source, into `dist/<os>/<arch>/wait2calm`:
 
 ```bash
 scripts/build.sh        # for this machine
-scripts/build.sh all    # for linux, freebsd and openbsd, on 386, amd64, arm and arm64
+scripts/build.sh all    # for every supported system
+scripts/package.sh      # the packages of a release, into dist/release
 ```
 
 ## How it works
@@ -352,13 +370,15 @@ Help Options:
 
 ## Platforms
 
-| System | Load average | Pressure | Available memory |
-|---|---|---|---|
-| Linux | yes | yes, with Linux 4.20 or newer and PSI enabled | yes |
-| FreeBSD, OpenBSD | yes | no (`--metric=auto` uses the load average) | yes |
-| Windows | not supported | | |
+| System | Architectures | Load average | Pressure | Available memory |
+|---|---|---|---|---|
+| Linux | 386, amd64, arm, arm64 | yes | yes, with Linux 4.20 or newer and PSI enabled | yes |
+| macOS | amd64, arm64 | yes | no (`--metric=auto` uses the load average) | yes |
+| FreeBSD, OpenBSD | 386, amd64, arm, arm64 | yes | no (`--metric=auto` uses the load average) | yes |
+| Windows | not supported | | | |
 
-It is tested on Linux only. The binaries for FreeBSD and OpenBSD are built, but not tested.
+Every push is built and tested on Linux and on macOS. The binaries for FreeBSD and OpenBSD are built, but not
+tested.
 
 ## License
 

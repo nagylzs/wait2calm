@@ -1,0 +1,87 @@
+name: Build
+
+# Every push to main and every pull request: the tests, and the binaries of every supported system
+# (scripts/build.sh all), kept as an artifact of the run. The tests also run on macOS.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  linux:
+    # Pinned, so that a new ubuntu-latest does not change the build environment unexpectedly
+    runs-on: ubuntu-26.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 # the tags, for the version (git describe in scripts/build.sh)
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+        cache: true
+
+    - name: Check the formatting
+      run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+    - name: Run vet
+      run: go vet ./...
+
+    - name: Run tests
+      run: go test ./...
+
+    - name: Run build script
+      run: scripts/build.sh all
+
+    # A real run: the load average, then pressure where the kernel has it (the limits let everything through)
+    - name: Try the binary
+      run: |
+        dist/linux/amd64/wait2calm --version
+        dist/linux/amd64/wait2calm -v -b 0s -a 0s -i 100000 -l 100000
+        dist/linux/amd64/wait2calm -v -b 0s -a 0s --metric=auto --max-cpu-pressure 100 --pressure-window 1s -i 100000 -l 100000
+
+    - name: Package
+      run: scripts/package.sh
+
+    - name: Upload the packages
+      uses: actions/upload-artifact@v7
+      with:
+        name: wait2calm-packages
+        path: dist/release/
+        if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+        cache: true
+
+    - name: Run vet
+      run: go vet ./...
+
+    - name: Run tests
+      run: go test ./...
+
+    - name: Run build script
+      run: scripts/build.sh
+
+    - name: Try the binary
+      run: |
+        bin=$(ls dist/darwin/*/wait2calm)
+        $bin --version
+        $bin -v -b 0s -a 0s -i 100000 -l 100000
+        $bin -v -b 0s -a 0s --metric=auto --max-cpu-pressure 100 -i 100000 -l 100000 --min-available-memory 1M
